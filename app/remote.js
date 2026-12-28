@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 function el(id){return document.getElementById(id);}
-var pad=null;
+var pad=null,skipPop=false;
 var bar=el('bar'),grid=el('grid'),help=el('help'),state={q:'',page:0,film:-1,pos:0,last:{},home:0},results=[],cols,total,buttons,field;
 try{state=JSON.parse(localStorage.getItem('iyf11'))||state;}catch(ignore){}
 function save(){try{localStorage.setItem('iyf11',JSON.stringify(state));}catch(ignore){}}
@@ -13,14 +13,26 @@ function btn(parent,label,action,cls){
 }
 function clean(v){return v.toLowerCase().replace(/[\s·:：？?，。！、-]/g,'');}
 function focus(i){if(buttons[i])buttons[i].focus();}
+function push(view){try{history.pushState({iyf:view},'',location.href);}catch(ignore){}}
+function back(){
+ if(history.state&&history.state.iyf){history.back();return;}
+ unwind();
+}
+function unwind(){
+ if(player35.active())player35.close();
+ else if(pad)closePad();
+ else if(state.film>=0)home();
+}
+window.addEventListener('popstate',function(){if(skipPop){skipPop=false;return;}unwind();});
 function home(){state.film=-1;draw();focus(state.home);}
 function openPage(url){save();window.location.assign(url);}
 function play(i){
  var f=films[state.film];state.last[f[0]]=state.pos=i;
- openPage('https://www.iyf.tv/play/'+f[0]+'?id='+f[3][i]);
+ save();push('player');
+ player35.show(f[1]+'　/　链接 '+(i+1),f[0]+'-'+f[3][i],'https://www.iyf.tv/play/'+f[0]+'?id='+f[3][i],back);
 }
 function detail(i,index){
- state.home=index;state.film=i;state.pos=state.last[films[i][0]]||0;draw();
+ push('detail');state.home=index;state.film=i;state.pos=state.last[films[i][0]]||0;draw();
 }
 function card(i,index){
  var f=films[i],b=btn(grid,'',function(){detail(i,index);},'card');
@@ -45,14 +57,14 @@ function turn(d){
  if(state.page+d<0||state.page+d>=total)return;
  state.page+=d;list();focus(d>0?0:Math.max(0,buttons.length-5));
 }
-function showPad(){
+function showPad(){push('pad');
  pad=node(document.body,'div','','pad');
  var title=node(pad,'p','');
  function update(){title.textContent=(state.q||'输入拼音或首字母')+'　 /　 '+results.length+' 部';}
  update();
  'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').concat(['删除','清空','完成','返回']).forEach(function(c){
  btn(pad,c,function(){
- if(c==='完成'||c==='返回'){closePad();return;}
+ if(c==='完成'||c==='返回'){back();return;}
  field.value=c==='清空'?'':c==='删除'?state.q.slice(0,-1):state.q+c;
  field.oninput();update();
  });
@@ -76,28 +88,29 @@ function draw(){
  list();if(buttons.length)focus(state.home<buttons.length?state.home:0);else field.focus();
  }else{
  cols=10;var f=films[state.film];
- btn(bar,'‹ 片单',home);btn(bar,'官网详情',function(){openPage('https://www.iyf.tv/play/'+f[0]);});
+ btn(bar,'‹ 片单',back);btn(bar,'官网详情',function(){openPage('https://www.iyf.tv/play/'+f[0]);});
  node(bar,'span',f[1],'').id='name';
  el('count').textContent='选择分集　 /　 '+f[3].length+' 个链接';
  f[3].forEach(function(id,i){btn(grid,('0'+(i+1)).slice(-2),function(){play(i);},state.last[f[0]]===i?'ep on':'ep');});
  buttons=grid.getElementsByTagName('button');focus(state.pos);
- help.textContent='按官网站点地图顺序编号，可能与正片集数不同。OK 打开官网，返回此处可改选。';
+ help.textContent='按官网站点地图顺序编号，可能与正片集数不同。OK 选择播放方式。';
  }
  save();
 }
 document.addEventListener('keydown',function(e){
+ if(player35.key(e))return;
  var k=e.keyCode,a=document.activeElement,idx=Array.prototype.indexOf.call(buttons,a),top=Array.prototype.indexOf.call(bar.children,a);
  if(pad){
  e.preventDefault();
  var n=Array.prototype.indexOf.call(pad.children,a);
- if(k===461||k===27||k===8)closePad();
+ if(k===461||k===27||k===8)back();
  else if(k===13&&n>0)a.click();
  else if(k>=37&&k<=40){var j=n+({37:-1,38:-8,39:1,40:8})[k];if(j>0&&j<=40)pad.children[j].focus();}
  return;
  }
  if(k===461||k===27||k===8){
  if(a===field && field && k===8)return;
- if(state.film>=0){e.preventDefault();home();}else if(state.q){e.preventDefault();state.q='';state.page=state.home=0;draw();}
+ if(state.film>=0){e.preventDefault();back();}else if(state.q){e.preventDefault();state.q='';state.page=state.home=0;draw();}
  return;
  }
  if(k===13){
@@ -119,6 +132,7 @@ document.addEventListener('keydown',function(e){
  else if(dest<0&&state.film<0)turn(-1);
  else focus(dest);
 });
-window.addEventListener('pageshow',function(e){if(e.persisted)draw();});
+if(history.state&&history.state.iyf==='player'){skipPop=true;history.back();}
+else if(state.film>=0&&!history.state)push('detail');
 draw();
 }());

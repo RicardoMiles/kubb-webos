@@ -1,8 +1,8 @@
-# Kubb for webOS · v1.1.0
+# Kubb for webOS · v1.2.0
 
-Add a local catalog, pinyin keyboard and episode links.
+Support direct media URLs and restore focus after playback.
 
-支持本地片单、拼音键盘和分集链接。
+加入直链播放、返回焦点和离线解码测试。
 
 Build / 构建
 
