@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>爱壹帆 · 网页版</title>
+<style>
+body{background:#102443;color:white;text-align:center;font:28px sans-serif;margin:0;padding-top:15vh}
+img{width:160px}h1{margin:0;font-size:52px}p{color:#a1c8dc}
+a{display:inline-block;padding:14px 34px;border-radius:32px;background:#55edce;color:#102443;text-decoration:none}
+</style>
+<img src="large.png" alt="">
+<h1>爱壹帆</h1>
+<p id="status">正在打开 www.iyf.tv …</p>
+<a id="open" href="https://www.iyf.tv/">按 OK 重试</a>
+<script>
+var link = document.getElementById('open');
+function launch() {
+  if (navigator.onLine === false) {
+    document.getElementById('status').textContent = '请检查电视网络连接，再按 OK 重试';
+    return;
+  }
+  window.location.replace(link.href);
+}
+link.focus();
+link.onclick = function () { launch(); return false; };
+window.addEventListener('online', launch);
+setTimeout(launch, 350);
+</script>
+</html>

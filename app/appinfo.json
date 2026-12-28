@@ -1,0 +1,12 @@
+{
+  "id": "local.iyf.launcher",
+  "version": "1.0.0",
+  "vendor": "Personal Launcher",
+  "type": "web", "requiredACG": [],
+  "main": "index.html",
+  "title": "爱壹帆 · 网页版",
+  "icon": "icon.png",
+  "largeIcon": "large.png",
+  "iconColor": "#102443",
+  "resolution": "1280x720"
+}
