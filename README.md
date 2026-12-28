@@ -1,8 +1,8 @@
-# Kubb for webOS · v1.0.0
+# Kubb for webOS · v1.1.0
 
-Retry when connectivity returns and expose a remote-friendly retry link.
+Add a local catalog, pinyin keyboard and episode links.
 
-增加断网重试功能和电视桌面入口。
+支持本地片单、拼音键盘和分集链接。
 
 Build / 构建
 

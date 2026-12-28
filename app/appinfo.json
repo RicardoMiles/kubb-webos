@@ -1,10 +1,10 @@
 {
-  "id": "local.iyf.launcher",
-  "version": "1.0.0",
+  "id": "local.iyf.remote",
+  "version": "1.1.0",
   "vendor": "Personal Launcher",
   "type": "web", "requiredACG": [],
   "main": "index.html",
-  "title": "爱壹帆 · 网页版",
+  "title": "爱壹帆 · 遥控版",
   "icon": "icon.png",
   "largeIcon": "large.png",
   "iconColor": "#102443",
