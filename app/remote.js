@@ -20,7 +20,7 @@ function back(){
 }
 function unwind(){
  if(player35.active())player35.close();
- else if(pad)closePad();
+ else if(online13.active()){online13.close();bar.lastChild.textContent=online13.paired()?'已配对':'电脑';}else if(pad)closePad();
  else if(state.film>=0)home();
 }
 window.addEventListener('popstate',function(){if(skipPop){skipPop=false;return;}unwind();});
@@ -49,7 +49,7 @@ function list(){
  total=Math.max(1,Math.ceil(results.length/10));state.page=Math.min(total-1,Math.max(0,state.page));
  results.slice(state.page*10,state.page*10+10).forEach(card);
  buttons=grid.getElementsByTagName('button');
- if(!results.length)node(grid,'p','本地片单没有匹配项。可清空搜索，或打开官网查找。');
+ if(!results.length)node(grid,'p','本地片单没有匹配项。可清空搜索，或选择在线搜索。');
  el('count').textContent=results.length+' 部　 /　 '+(state.page+1)+' 页，共 '+total+' 页';
  save();
 }
@@ -78,12 +78,19 @@ function closePad(){
 function draw(){
  bar.innerHTML='';grid.innerHTML='';field=null;
  if(state.film<0){
- cols=5;field=node(bar,'input','');field.placeholder='搜索片名、拼音或首字母，如 wf';field.value=state.q;
+ cols=5;field=node(bar,'input','');field.placeholder='片名 / 本地拼音首字母';field.value=state.q;
  field.oninput=function(){state.q=this.value;state.page=0;list();};
  btn(bar,'字母键盘',showPad);
  btn(bar,'清空',function(){field.value='';field.oninput();field.focus();});
  btn(bar,'上一页',function(){turn(-1);});btn(bar,'下一页',function(){turn(1);});
- btn(bar,'爱壹帆官网',function(){openPage('https://www.iyf.tv/');});
+ btn(bar,'在线搜索',function(){
+ var q=field.value.trim();
+ if(!q||/^\.+$/.test(q)){help.textContent='请先输入片名，再选择在线搜索。';field.focus();return;}
+ push('online');online13.search(q,back,function(film,ep,title){
+ push('player');player35.show(title,film+'-'+ep,'https://www.iyf.tv/play/'+film+'?id='+ep,back);
+ });
+ });
+ btn(bar,online13.paired()?'已配对':'电脑',function(){push('online');online13.setup(back);});
  help.textContent='方向键移动　·　OK 选片　·　上移至搜索框输入　·　移到末行再按 ↓ 翻页';
  list();if(buttons.length)focus(state.home<buttons.length?state.home:0);else field.focus();
  }else{
@@ -98,7 +105,7 @@ function draw(){
  save();
 }
 document.addEventListener('keydown',function(e){
- if(player35.key(e))return;
+ if(player35.key(e)||online13.key(e))return;
  var k=e.keyCode,a=document.activeElement,idx=Array.prototype.indexOf.call(buttons,a),top=Array.prototype.indexOf.call(bar.children,a);
  if(pad){
  e.preventDefault();
@@ -132,7 +139,7 @@ document.addEventListener('keydown',function(e){
  else if(dest<0&&state.film<0)turn(-1);
  else focus(dest);
 });
-if(history.state&&history.state.iyf==='player'){skipPop=true;history.back();}
+if(history.state&&(history.state.iyf==='player'||history.state.iyf==='online')){skipPop=true;history.back();}
 else if(state.film>=0&&!history.state)push('detail');
 draw();
 }());

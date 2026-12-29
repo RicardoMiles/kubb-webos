@@ -10,7 +10,7 @@ function clear(){
  video.pause();video.removeAttribute('src');video.load();video=null;}
  if(layer){document.body.removeChild(layer);layer=null;}
 }
-function close(){clear();if(oldFocus)oldFocus.focus();}
+function close(){online13.stop();clear();if(oldFocus)oldFocus.focus();}
 function screen(){
  clear();layer=add(document.body,'div');layer.id='screen35';
 }
@@ -41,7 +41,7 @@ function show(title,id,page,goBack){
   action('清除',function(){remember(id,'');field.value='';first.focus();});
   first.focus();
  }
- function start(url,test){
+ function start(url,test,automatic){
   screen();var v=video=add(layer,'video');v.tabIndex=0;
   var info=add(layer,'div');info.id='notice35';
   function note(s){clearTimeout(fade);info.style.display='block';info.textContent=s;}
@@ -49,7 +49,7 @@ function show(title,id,page,goBack){
   function wait(){clearTimeout(timeout);timeout=setTimeout(fail,18000);note('正在缓冲…');}
   v.onerror=fail;v.onwaiting=wait;
   v.onplaying=function(){
-   clearTimeout(timeout);if(!test)remember(id,url);
+   clearTimeout(timeout);if(!test&&!automatic)remember(id,url);
    note((test?'离线测试 · 彩色动态图与提示音':'原生播放')+'　　OK 暂停　　左右快退 / 快进　　↓ 菜单　　返回退出');
    fade=setTimeout(function(){info.style.display='none';},3500);
   };
@@ -57,7 +57,16 @@ function show(title,id,page,goBack){
   v.onended=function(){menu(test?'测试结束。若看到动态图并听到提示音，本机可播放该 H.264 / AAC 样片。':'播放结束');};
   v.onclick=toggle;v.focus();wait();v.src=url;resume();
  }
- var url=source(id);if(url)start(url,false);else menu();
+ var url=source(id);if(url)start(url,false);
+ else if(online13.paired()){
+  screen();add(layer,'h2','正在检查本集是否提供公开直链…');
+  action('取消并返回',goBack).focus();
+  var ids=page.match(/play\/([\w-]+)\?id=([\w-]+)/);
+  online13.request({mode:'media',film:ids[1],ep:ids[2]},function(data){
+   if(data.url&&/^https:\/\/([a-z0-9-]+\.)*iyf\.tv\/[^?#]+\.(mp4|m3u8)$/i.test(data.url))start(data.url,false,true);
+   else menu(data.error||'本集没有可用直链。');
+  });
+ }else menu();
 }
 function resume(){var v=video,p=v.play();if(p&&p.catch)p.catch(function(err){if(video===v&&err.name!=='AbortError'&&v.onerror)v.onerror();});}
 function toggle(){if(video.paused)resume();else video.pause();}

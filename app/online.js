@@ -1,0 +1,77 @@
+(function(){
+'use strict';
+var box,prev,req,addr='',results=[],entries=[],query='',selected,offset=0,goBack,openFilm;
+function add(tag,label,fn){
+ var n=document.createElement(tag);n.textContent=label||'';if(fn)n.onclick=fn;box.appendChild(n);return n;
+}
+function button(label,fn){return add('button',label,fn);}
+function stop(){if(req){req.onreadystatechange=null;req.abort();req=null;}}
+function close(){stop();if(box)document.body.removeChild(box);box=null;if(prev)prev.focus();}
+function panel(label){
+ stop();
+ if(!box){prev=document.activeElement;box=document.createElement('div');box.id='online';document.body.appendChild(box);}
+ box.innerHTML='';add('h2',label);
+}
+function request(args,done){
+ var bits=addr.split(':'),r=req=new XMLHttpRequest();
+ args.code=bits[1];
+ var timer=setTimeout(function(){if(req===r){stop();done({error:'请求超时，请检查电脑。'});}},30000);
+ r.onreadystatechange=function(){
+  if(r.readyState!==4||req!==r)return;
+  clearTimeout(timer);req=null;
+  var data;try{data=JSON.parse(r.responseText);}catch(ignore){}
+  done(data||{error:'无法连接电脑，请检查配对码、网络和防火墙。'});
+ };
+ r.open('POST','http://'+bits[0]+':17363/tv',true);
+ r.setRequestHeader('Content-Type','text/plain');r.send(JSON.stringify(args));
+}
+function setup(back){
+ goBack=back;panel('连接电脑');
+ add('p','在同一家庭网络的电脑上运行 helper13，再输入显示的 IP 和八位配对码。');
+ var input=add('input');input.placeholder='示例 192.168.1.8:12345678';input.value=addr;
+ var message=add('p','仅本次打开应用有效。配对后搜索词和所选分集会发到电脑。');
+ button('使用此电脑',function(){
+ var v=input.value.trim();
+ if(!/^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:\d{8}$/.test(v)||v.split(':')[0].split('.').some(function(s){return +s>255||String(+s)!==s;})){message.textContent='请检查地址和配对码，中间用英文冒号分隔。';return;}
+ addr=v;goBack();
+ });
+ button('断开',function(){addr='';goBack();});button('返回',back);input.focus();
+}
+function web(){window.location.assign('https://www.iyf.tv/search/'+encodeURIComponent(query));}
+function search(q,back,play){
+ query=q;goBack=back;openFilm=play;selected=null;results=[];offset=0;
+ if(!addr){panel('官网搜索 · '+q);add('p','未连接电脑，将在电视上打开官网搜索页。');button('打开搜索页',web).focus();button('返回',back);return;}
+ panel('正在搜索 · '+q);button('取消',back).focus();
+ request({mode:'search',q:q},function(data){results=data.rows||[];render(data.error);});
+}
+function choose(row){openFilm(row.film,row.ep,selected.title);}
+function episodes(row){
+ selected=row;offset=0;panel('正在读取分集 · '+row.title);button('返回搜索',reset).focus();
+ request({mode:'episodes',film:row.film},function(data){
+ entries=data.rows||[];if(!entries.length&&row.ep)entries=[row];render(data.error);
+ });
+}
+function reset(){selected=null;offset=0;render();}
+function render(msg){
+ var rows=selected?entries:results;
+ panel((selected?'选集 · '+selected.title:'在线搜索 · '+query)+'　'+rows.length+' 条');
+ if(msg)add('p',msg);
+ rows.slice(offset,offset+5).forEach(function(r){var b=button(r.title,function(){if(selected)choose(r);else episodes(r);});b.className='result';});
+ if(offset>0)button('上一页',function(){offset-=5;render();});
+ if(offset+5<rows.length)button('下一页',function(){offset+=5;render();});
+ if(selected)button('官网详情',function(){window.location.assign('https://www.iyf.tv/play/'+selected.film);});
+ else button('官网搜索',web);
+ button(selected?'返回搜索':'关闭',selected?reset:goBack);
+ box.querySelector('button').focus();
+}
+function key(e){
+ if(!box)return false;
+ var a=document.activeElement,k=e.keyCode,items=box.querySelectorAll('button,input'),i=Array.prototype.indexOf.call(items,a);
+ if(a.tagName==='INPUT'&&(k===8||k===37||k===39||k===13))return true;
+ if(k===461||k===27||k===8){e.preventDefault();goBack();}
+ else if(k===13&&a.tagName==='BUTTON'){e.preventDefault();a.click();}
+ else if(k>=37&&k<=40){e.preventDefault();var n=i+((k===37||k===38)?-1:1);if(items[n])items[n].focus();}
+ return true;
+}
+window.online13={setup:setup,search:search,request:request,stop:stop,close:close,key:key,active:function(){return !!box;},paired:function(){return !!addr;}};
+}());

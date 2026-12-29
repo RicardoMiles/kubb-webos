@@ -1,0 +1,80 @@
+'use strict';
+const http=require('node:http'),os=require('node:os'),crypto=require('node:crypto');
+const {chromium}=require('playwright-core');
+const site='https://www.iyf.tv';
+const valid=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(s);
+function readPage({mode,film,ep}){
+ const path='/play/'+film;
+ if(location.origin!=='https://www.iyf.tv')return {error:'页面已跳转，请在电脑上检查。'};
+ if(/just a moment|performing security verification|verify you are human|请稍候|安全验证/i.test(document.title+' '+document.body.innerText.slice(0,300)))return {error:'请在电脑浏览器查看网站验证，完成后再重试。'};
+ const rows=new Map();
+ for(const a of document.querySelectorAll('a[href]')){
+  if(!a.getClientRects().length)continue;
+  const u=new URL(a.href,location.href),m=u.pathname.match(/^\/play\/([\w-]{1,64})\/?$/);
+  if(u.origin!==location.origin||!m||mode!=='search'&&film!==m[1])continue;
+  const id=u.searchParams.get('id')||'';
+  if(id&&!/^[\w-]{1,64}$/.test(id))continue;
+  const title=(a.title||a.querySelector('img')?.alt||a.innerText.trim().split('\n')[0]||'').trim().slice(0,60);
+  if(mode==='search'){
+   if(!title||/^\d+$/.test(title))continue;
+   if(!rows.has(m[1]))rows.set(m[1],{film:m[1],ep:id,title});
+  }else if(id)rows.set(id,{film,ep:id,title:title||'分集 '+(rows.size+1)});
+ }
+ if(mode!=='media')return {rows:[...rows.values()].slice(0,100)};
+ if(location.pathname!==path||new URL(location.href).searchParams.get('id')!==ep)return {};
+ // Only use the explicitly selected episode's public HTML5 player. Never forward browser credentials.
+ const videos=[...document.querySelectorAll('video')].filter(v=>v.clientWidth>=280&&v.clientHeight>=150&&v.duration>=300&&v.readyState>=1);
+ if(videos.length!==1)return {};
+ const v=videos[0];
+ if(v.mediaKeys||!/^https:\/\//i.test(v.currentSrc))return {};
+ const url=new URL(v.currentSrc);
+ if(url.username||url.password||url.search||url.hash||!/(^|\.)iyf\.tv$/.test(url.hostname)||!/[.](mp4|m3u8)$/i.test(url.pathname))return {};
+ return {url:url.href};
+}
+async function query(page,args){
+ const {mode,film,ep,q}=args;
+ if(!['search','episodes','media'].includes(mode)|| (mode==='search'?typeof q!=='string'||!q.trim()||q.length>80||/^\.+$/.test(q):!valid(film)||mode==='media'&&!valid(ep)))return {error:'查询参数不正确'};
+ const path=mode==='search'?'/search/'+encodeURIComponent(q):'/play/'+film+(mode==='media'?'?id='+ep:'');
+ await page.goto(site+path,{waitUntil:'domcontentloaded',timeout:16000});
+ for(let i=0;i<20;i++){
+  await page.waitForTimeout(500);
+  const result=await page.evaluate(readPage,args);
+  if(result.error||result.url||result.rows?.length)return result;
+ }
+ return {error:mode==='media'?'本集未公开可用直链，请用官网播放。':'没有读到可用条目，请检查电脑页面或改用官网。'};
+}
+function serve(host,code,page,port=17363){
+ let busy=false;
+ const server=http.createServer(async(req,res)=>{
+  function reply(data){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':'null'});res.end(JSON.stringify(data));}
+  if(req.headers.host!==host+':'+server.address().port||req.method!=='POST'||req.url!=='/tv'||(req.headers.origin&&req.headers.origin!=='null'))return res.writeHead(403).end();
+  let body='';for await(const b of req){body+=b;if(body.length>2048)return res.writeHead(413).end();}
+  let args;try{args=JSON.parse(body);}catch{return res.writeHead(400).end();}
+  if(!args||args.code!==code)return reply({error:'配对码无效'});
+  if(busy)return reply({error:'电脑正在处理上一个请求，请稍后再试。'});
+  busy=true;
+  try{reply(await query(page,args));}catch{reply({error:'电脑浏览器加载失败，请检查网络和页面。'});}
+  finally{busy=false;}
+ });
+ return server.listen(port,host);
+}
+async function main(){
+ const hosts=Object.values(os.networkInterfaces()).flat().filter(n=>n.family==='IPv4'&&!n.internal&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address));
+ if(!hosts.length)throw Error('未找到家庭局域网地址');
+ let host=hosts[0].address;
+ if(hosts.length>1){
+  hosts.forEach((h,i)=>console.log(i+1,h.address));
+  const rl=require('node:readline/promises').createInterface({input:process.stdin,output:process.stdout});
+  host=hosts[Number(await rl.question('选择和电视同一网络的序号 > '))-1]?.address;rl.close();
+  if(!host)throw Error('未选择有效地址');
+ }
+ const code=String(crypto.randomInt(10000000,100000000));
+ const browser=await chromium.launch({channel:'chrome',headless:false,args:['--mute-audio']});
+ const page=await browser.newPage();
+ page.context().on('page',other=>{if(other!==page)other.close().catch(()=>{});});
+ const server=serve(host,code,page);
+ server.on('listening',()=>console.log('在电视的「电脑」中输入',host+':'+code,'\n仅供可信家庭网络使用。关闭浏览器即停止服务。'));
+ browser.on('disconnected',()=>server.close());
+}
+if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
+module.exports={serve,query};
