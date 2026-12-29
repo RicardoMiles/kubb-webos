@@ -12,35 +12,40 @@ function panel(label){
  if(!box){prev=document.activeElement;box=document.createElement('div');box.id='online';document.body.appendChild(box);}
  box.innerHTML='';add('h2',label);
 }
-function request(args,done){
- var bits=addr.split(':'),r=req=new XMLHttpRequest();
+function request(args,done,endpoint){
+ stop();
+ var bits=(endpoint||addr).split(':'),r=req=new XMLHttpRequest();
  args.code=bits[1];
- var timer=setTimeout(function(){if(req===r){stop();done({error:'请求超时，请检查电脑。'});}},30000);
+ var timer=setTimeout(function(){if(req===r){stop();done({error:'连接超时，请检查电脑助手、同一网络及防火墙。'});}},args.mode==='ping'?6000:30000);
  r.onreadystatechange=function(){
   if(r.readyState!==4||req!==r)return;
   clearTimeout(timer);req=null;
   var data;try{data=JSON.parse(r.responseText);}catch(ignore){}
   done(data||{error:'无法连接电脑，请检查配对码、网络和防火墙。'});
  };
- r.open('POST','http://'+bits[0]+':17363/tv',true);
- r.setRequestHeader('Content-Type','text/plain');r.send(JSON.stringify(args));
+ try{r.open('POST','http://'+bits[0]+':17363/tv',true);
+ r.setRequestHeader('Content-Type','text/plain');r.send(JSON.stringify(args));}catch(ignore){clearTimeout(timer);stop();done({error:'电视无法发送请求，请检查地址和网络。'});}
 }
 function setup(back){
  goBack=back;panel('连接电脑');
- add('p','在同一家庭网络的电脑上运行 helper13，再输入显示的 IP 和八位配对码。');
+ add('p','在同一家庭网络的电脑上运行助手 1.3.1，再输入显示的 IP 和八位配对码。');
  var input=add('input');input.placeholder='示例 192.168.1.8:12345678';input.value=addr;
  var message=add('p','仅本次打开应用有效。配对后搜索词和所选分集会发到电脑。');
  button('使用此电脑',function(){
  var v=input.value.trim();
  if(!/^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:\d{8}$/.test(v)||v.split(':')[0].split('.').some(function(s){return +s>255||String(+s)!==s;})){message.textContent='请检查地址和配对码，中间用英文冒号分隔。';return;}
- addr=v;goBack();
+ addr='';message.textContent='正在测试电脑连接，最多等待 6 秒…';
+ request({mode:'ping'},function(data){
+  if(data.ok){addr=v;goBack();return;}
+  message.textContent=data.error==='查询参数不正确'?'电脑助手版本较旧，请更换为 1.3.1。':data.error||'未收到助手确认，请检查版本。';
+ },v);
  });
  button('断开',function(){addr='';goBack();});button('返回',back);input.focus();
 }
 function web(){window.location.assign('https://www.iyf.tv/search/'+encodeURIComponent(query));}
 function search(q,back,play){
  query=q;goBack=back;openFilm=play;selected=null;results=[];offset=0;
- if(!addr){panel('官网搜索 · '+q);add('p','未连接电脑，将在电视上打开官网搜索页。');button('打开搜索页',web).focus();button('返回',back);return;}
+ if(!addr){panel('官网搜索 · '+q);add('p','还没连接电脑。请返回选「电脑」。直接用电视打开官网可能卡在加载页。');button('返回',back).focus();button('电视网页搜索',web);return;}
  panel('正在搜索 · '+q);button('取消',back).focus();
  request({mode:'search',q:q},function(data){results=data.rows||[];render(data.error);});
 }
@@ -59,8 +64,8 @@ function render(msg){
  rows.slice(offset,offset+5).forEach(function(r){var b=button(r.title,function(){if(selected)choose(r);else episodes(r);});b.className='result';});
  if(offset>0)button('上一页',function(){offset-=5;render();});
  if(offset+5<rows.length)button('下一页',function(){offset+=5;render();});
- if(selected)button('官网详情',function(){window.location.assign('https://www.iyf.tv/play/'+selected.film);});
- else button('官网搜索',web);
+ if(selected)button('电视网页详情',function(){window.location.assign('https://www.iyf.tv/play/'+selected.film);});
+ else button('电视网页搜索',web);
  button(selected?'返回搜索':'关闭',selected?reset:goBack);
  box.querySelector('button').focus();
 }

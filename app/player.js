@@ -28,7 +28,14 @@ function show(title,id,page,goBack){
   screen();
   add(layer,'h2',title);
   add(layer,'p',message||'官网提供的是播放页。可用自有的 MP4 或 HLS 视频直链测试本机播放。');
-  var first=action('官网播放',function(){window.location.assign(page);});
+  var first=action(online13.paired()?'电脑打开此集':'电视网页播放',function(){
+   if(!online13.paired()){window.location.assign(page);return;}
+   var ids=page.match(/play\/([\w-]+)\?id=([\w-]+)/);
+   layer.querySelector('p').textContent='正在电脑打开，请查看电脑窗口…';
+   online13.request({mode:'open',film:ids[1],ep:ids[2]},function(d){
+    if(layer&&!video)layer.querySelector('p').textContent=d.ok?'已在电脑打开。画面仅显示在电脑上，可用 HDMI 连接电视。':d.error;
+   });
+  });
   action('离线解码测试',function(){start('check.mp4',true);});
   action('返回选集',goBack);
   add(layer,'p','本集直链　·　仅保存在本机，清空后可删除');
@@ -39,6 +46,7 @@ function show(title,id,page,goBack){
    start(url,false);
   });
   action('清除',function(){remember(id,'');field.value='';first.focus();});
+  if(online13.paired()){add(layer,'p','电视网页可能停在「全力加载中」。按返回键可回到选集。');action('电视网页播放',function(){window.location.assign(page);});}
   first.focus();
  }
  function start(url,test,automatic){
@@ -88,7 +96,7 @@ function key(e){
  if(k===13&&a.tagName==='BUTTON'){e.preventDefault();a.click();}
  if(k>=37&&k<=40){
  if(a.tagName==='INPUT'&&(k===37||k===39))return true;
- e.preventDefault();var j=k===38?(i>=3?i-3:0):k===40?(i<3?i+3:4):i+(k===37?-1:1);
+ e.preventDefault();var j=k===38?(i>=3?i-3:0):k===40?(i<3?i+3:items.length===7&&i>=4?6:4):i+(k===37?-1:1);
  if(items[j])items[j].focus();
  }
  return true;

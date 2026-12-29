@@ -1,8 +1,8 @@
-# Kubb for webOS · v1.3.0
+# Kubb for webOS · v1.3.1
 
-Pair a LAN helper with the TV and handle unavailable streams.
+Check the pairing code and show timeouts and connection status.
 
-用局域网电脑助手读取搜索和分集结果。
+验证配对码，显示超时和连接状态。
 
 Build / 构建
 

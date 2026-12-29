@@ -46,14 +46,32 @@ async function query(page,args){
 function serve(host,code,page,port=17363){
  let busy=false;
  const server=http.createServer(async(req,res)=>{
-  function reply(data){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':'null'});res.end(JSON.stringify(data));}
-  if(req.headers.host!==host+':'+server.address().port||req.method!=='POST'||req.url!=='/tv'||(req.headers.origin&&req.headers.origin!=='null'))return res.writeHead(403).end();
+  const origin=req.headers.origin||'null';
+  const modeName={ping:'连接测试',search:'在线搜索',episodes:'读取分集',media:'检查播放地址',open:'电脑打开播放页'};
+  function reply(data){console.log(new Date().toLocaleTimeString(),data.error||'已回复电视');res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':origin});res.end(JSON.stringify(data));}
+  if(req.headers.host!==host+':'+server.address().port)return res.writeHead(403).end();
+  if(req.method==='GET'&&req.url==='/'){
+   res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
+   return res.end('爱壹帆电脑助手 1.3.1 · 网络可达。请返回电视客户端完成配对。');
+  }
+  if(req.method!=='POST'||req.url!=='/tv'||!['null','file://','file://local.iyf.remote','webos://local.iyf.remote'].includes(origin)){console.log('不支持的请求来源或路径');return res.writeHead(403).end();}
   let body='';for await(const b of req){body+=b;if(body.length>2048)return res.writeHead(413).end();}
   let args;try{args=JSON.parse(body);}catch{return res.writeHead(400).end();}
   if(!args||args.code!==code)return reply({error:'配对码无效'});
+  console.log(new Date().toLocaleTimeString(),modeName[args.mode]||'未知请求');
+  if(args.mode==='ping'){
+   if(page.url()==='about:blank')await page.evaluate(()=>{const el=document.getElementById('status');if(el)el.textContent='已收到电视连接测试。请在电视上点「在线搜索」。';}).catch(()=>{});
+   return reply({ok:true,version:'1.3.1'});
+  }
   if(busy)return reply({error:'电脑正在处理上一个请求，请稍后再试。'});
   busy=true;
-  try{reply(await query(page,args));}catch{reply({error:'电脑浏览器加载失败，请检查网络和页面。'});}
+  try{
+   if(args.mode==='open'&&valid(args.film)&&valid(args.ep)){
+    await page.goto(site+'/play/'+args.film+'?id='+args.ep,{waitUntil:'commit',timeout:15000});
+    reply({ok:true});return;
+   }
+   reply(await query(page,args));
+  }catch{reply({error:'电脑浏览器加载失败，请检查网络和页面。'});}
   finally{busy=false;}
  });
  return server.listen(port,host);
@@ -69,8 +87,9 @@ async function main(){
   if(!host)throw Error('未选择有效地址');
  }
  const code=String(crypto.randomInt(10000000,100000000));
- const browser=await chromium.launch({channel:'chrome',headless:false,args:['--mute-audio']});
+ const browser=await chromium.launch({channel:'chrome',headless:false,args:[]});
  const page=await browser.newPage();
+ await page.setContent('<meta charset="utf-8"><title>电视助手 1.3.1</title><body style="background:#10243a;color:white;font:24px sans-serif;padding:8%"><h2>爱壹帆 · 电脑助手 1.3.1</h2><p id="status">等待电视连接</p><h1 style="color:#78edd6">'+host+':'+code+'</h1><p>在电视遥控版顶部选「电脑」，输入上面这行，再选「使用此电脑」。</p><p>请保留这个窗口。搜索时这里会切换到官网。命令窗口会显示连接记录。</p></body>');
  page.context().on('page',other=>{if(other!==page)other.close().catch(()=>{});});
  const server=serve(host,code,page);
  server.on('listening',()=>console.log('在电视的「电脑」中输入',host+':'+code,'\n仅供可信家庭网络使用。关闭浏览器即停止服务。'));

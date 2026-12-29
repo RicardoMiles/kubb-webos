@@ -20,7 +20,7 @@ function back(){
 }
 function unwind(){
  if(player35.active())player35.close();
- else if(online13.active()){online13.close();bar.lastChild.textContent=online13.paired()?'已配对':'电脑';}else if(pad)closePad();
+ else if(online13.active()){online13.close();bar.lastChild.textContent=online13.paired()?'已连接':'电脑';}else if(pad)closePad();
  else if(state.film>=0)home();
 }
 window.addEventListener('popstate',function(){if(skipPop){skipPop=false;return;}unwind();});
@@ -90,12 +90,12 @@ function draw(){
  push('player');player35.show(title,film+'-'+ep,'https://www.iyf.tv/play/'+film+'?id='+ep,back);
  });
  });
- btn(bar,online13.paired()?'已配对':'电脑',function(){push('online');online13.setup(back);});
- help.textContent='方向键移动　·　OK 选片　·　上移至搜索框输入　·　移到末行再按 ↓ 翻页';
+ btn(bar,online13.paired()?'已连接':'电脑',function(){push('online');online13.setup(back);});
+ help.textContent='连接电脑后输入片名，选「在线搜索」。电视网页由老版浏览器打开，可能无法加载。';
  list();if(buttons.length)focus(state.home<buttons.length?state.home:0);else field.focus();
  }else{
  cols=10;var f=films[state.film];
- btn(bar,'‹ 片单',back);btn(bar,'官网详情',function(){openPage('https://www.iyf.tv/play/'+f[0]);});
+ btn(bar,'‹ 片单',back);btn(bar,'电视网页详情',function(){openPage('https://www.iyf.tv/play/'+f[0]);});
  node(bar,'span',f[1],'').id='name';
  el('count').textContent='选择分集　 /　 '+f[3].length+' 个链接';
  f[3].forEach(function(id,i){btn(grid,('0'+(i+1)).slice(-2),function(){play(i);},state.last[f[0]]===i?'ep on':'ep');});
