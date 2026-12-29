@@ -1,8 +1,8 @@
-# Kubb for webOS · v1.3.1
+# Kubb for webOS · v1.3.2
 
-Check the pairing code and show timeouts and connection status.
+Detect redirects to the home page and keep the TV out of the web player.
 
-验证配对码，显示超时和连接状态。
+适配酷播迁移，识别登录跳转，移除电视网页播放入口。
 
 Build / 构建
 

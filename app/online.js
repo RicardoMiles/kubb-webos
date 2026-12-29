@@ -28,7 +28,7 @@ function request(args,done,endpoint){
 }
 function setup(back){
  goBack=back;panel('连接电脑');
- add('p','在同一家庭网络的电脑上运行助手 1.3.1，再输入显示的 IP 和八位配对码。');
+ add('p','在同一家庭网络的电脑上运行助手 1.3.2，再输入显示的 IP 和八位配对码。');
  var input=add('input');input.placeholder='示例 192.168.1.8:12345678';input.value=addr;
  var message=add('p','仅本次打开应用有效。配对后搜索词和所选分集会发到电脑。');
  button('使用此电脑',function(){
@@ -36,18 +36,18 @@ function setup(back){
  if(!/^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+:\d{8}$/.test(v)||v.split(':')[0].split('.').some(function(s){return +s>255||String(+s)!==s;})){message.textContent='请检查地址和配对码，中间用英文冒号分隔。';return;}
  addr='';message.textContent='正在测试电脑连接，最多等待 6 秒…';
  request({mode:'ping'},function(data){
+  if(data.ok&&data.version!=='1.3.2'){message.textContent='请启动电脑助手 1.3.2 后再连接。';return;}
   if(data.ok){addr=v;goBack();return;}
-  message.textContent=data.error==='查询参数不正确'?'电脑助手版本较旧，请更换为 1.3.1。':data.error||'未收到助手确认，请检查版本。';
+  message.textContent=data.error==='查询参数不正确'?'电脑助手版本较旧，请更换为 1.3.2。':data.error||'未收到助手确认，请检查版本。';
  },v);
  });
  button('断开',function(){addr='';goBack();});button('返回',back);input.focus();
 }
-function web(){window.location.assign('https://www.iyf.tv/search/'+encodeURIComponent(query));}
 function search(q,back,play){
  query=q;goBack=back;openFilm=play;selected=null;results=[];offset=0;
- if(!addr){panel('官网搜索 · '+q);add('p','还没连接电脑。请返回选「电脑」。直接用电视打开官网可能卡在加载页。');button('返回',back).focus();button('电视网页搜索',web);return;}
- panel('正在搜索 · '+q);button('取消',back).focus();
- request({mode:'search',q:q},function(data){results=data.rows||[];render(data.error);});
+ if(!addr){panel('连接电脑');add('p','还没连接电脑。请返回选「电脑」。');button('返回',back).focus();return;}
+ panel(q?'正在搜索 · '+q:'正在读取酷播首页…');button('取消',back).focus();
+ request({mode:q?'search':'home',q:q},function(data){results=data.rows||[];render(data.error);});
 }
 function choose(row){openFilm(row.film,row.ep,selected.title);}
 function episodes(row){
@@ -59,13 +59,12 @@ function episodes(row){
 function reset(){selected=null;offset=0;render();}
 function render(msg){
  var rows=selected?entries:results;
- panel((selected?'选集 · '+selected.title:'在线搜索 · '+query)+'　'+rows.length+' 条');
+ panel((selected?'选集 · '+selected.title:query?'在线搜索 · '+query:'酷播首页')+'　'+rows.length+' 条');
  if(msg)add('p',msg);
  rows.slice(offset,offset+5).forEach(function(r){var b=button(r.title,function(){if(selected)choose(r);else episodes(r);});b.className='result';});
  if(offset>0)button('上一页',function(){offset-=5;render();});
  if(offset+5<rows.length)button('下一页',function(){offset+=5;render();});
- if(selected)button('电视网页详情',function(){window.location.assign('https://www.iyf.tv/play/'+selected.film);});
- else button('电视网页搜索',web);
+ if(msg)button('重试',function(){if(selected)episodes(selected);else search(query,goBack,openFilm);});
  button(selected?'返回搜索':'关闭',selected?reset:goBack);
  box.querySelector('button').focus();
 }

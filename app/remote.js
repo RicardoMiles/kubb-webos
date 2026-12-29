@@ -25,11 +25,11 @@ function unwind(){
 }
 window.addEventListener('popstate',function(){if(skipPop){skipPop=false;return;}unwind();});
 function home(){state.film=-1;draw();focus(state.home);}
-function openPage(url){save();window.location.assign(url);}
+
 function play(i){
  var f=films[state.film];state.last[f[0]]=state.pos=i;
  save();push('player');
- player35.show(f[1]+'　/　链接 '+(i+1),f[0]+'-'+f[3][i],'https://www.iyf.tv/play/'+f[0]+'?id='+f[3][i],back);
+ player35.show(f[1]+'　/　链接 '+(i+1),f[0]+'-'+f[3][i],'https://www.kubb.tv/play/'+f[0]+'?id='+f[3][i],back);
 }
 function detail(i,index){
  push('detail');state.home=index;state.film=i;state.pos=state.last[films[i][0]]||0;draw();
@@ -38,7 +38,7 @@ function card(i,index){
  var f=films[i],b=btn(grid,'',function(){detail(i,index);},'card');
  var art=node(b,'span',f[1].charAt(0),'art');
  if(/^https:\/\/static\.iyf\.tv\//.test(f[2])){
- var img=node(art,'img','');img.alt='';img.onerror=function(){this.style.display='none';};img.src=f[2];
+ var img=node(art,'img','');img.alt='';img.onerror=function(){this.style.display='none';};img.src=f[2].replace('static.iyf.tv','static.kubb.tv');
  }
  node(b,'span',f[1],'label');node(b,'span',f[3].length===1?'单条':f[3].length+' 个链接','tag');
 }
@@ -79,23 +79,23 @@ function draw(){
  bar.innerHTML='';grid.innerHTML='';field=null;
  if(state.film<0){
  cols=5;field=node(bar,'input','');field.placeholder='片名 / 本地拼音首字母';field.value=state.q;
- field.oninput=function(){state.q=this.value;state.page=0;list();};
+ field.oninput=function(){bar.children[5].textContent=this.value.trim()?'在线搜索':'酷播首页';state.q=this.value;state.page=0;list();};
  btn(bar,'字母键盘',showPad);
  btn(bar,'清空',function(){field.value='';field.oninput();field.focus();});
  btn(bar,'上一页',function(){turn(-1);});btn(bar,'下一页',function(){turn(1);});
- btn(bar,'在线搜索',function(){
+ btn(bar,state.q.trim()?'在线搜索':'酷播首页',function(){
  var q=field.value.trim();
- if(!q||/^\.+$/.test(q)){help.textContent='请先输入片名，再选择在线搜索。';field.focus();return;}
+ if(/^\.+$/.test(q)){field.focus();return;}
  push('online');online13.search(q,back,function(film,ep,title){
- push('player');player35.show(title,film+'-'+ep,'https://www.iyf.tv/play/'+film+'?id='+ep,back);
+ push('player');player35.show(title,film+'-'+ep,'https://www.kubb.tv/play/'+film+'?id='+ep,back);
  });
  });
  btn(bar,online13.paired()?'已连接':'电脑',function(){push('online');online13.setup(back);});
- help.textContent='连接电脑后输入片名，选「在线搜索」。电视网页由老版浏览器打开，可能无法加载。';
+ help.textContent='连接电脑后选「酷播首页」，或输入片名后选「在线搜索」。';
  list();if(buttons.length)focus(state.home<buttons.length?state.home:0);else field.focus();
  }else{
  cols=10;var f=films[state.film];
- btn(bar,'‹ 片单',back);btn(bar,'电视网页详情',function(){openPage('https://www.iyf.tv/play/'+f[0]);});
+ btn(bar,'‹ 片单',back);
  node(bar,'span',f[1],'').id='name';
  el('count').textContent='选择分集　 /　 '+f[3].length+' 个链接';
  f[3].forEach(function(id,i){btn(grid,('0'+(i+1)).slice(-2),function(){play(i);},state.last[f[0]]===i?'ep on':'ep');});

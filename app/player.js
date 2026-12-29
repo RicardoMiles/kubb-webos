@@ -28,8 +28,8 @@ function show(title,id,page,goBack){
   screen();
   add(layer,'h2',title);
   add(layer,'p',message||'官网提供的是播放页。可用自有的 MP4 或 HLS 视频直链测试本机播放。');
-  var first=action(online13.paired()?'电脑打开此集':'电视网页播放',function(){
-   if(!online13.paired()){window.location.assign(page);return;}
+  var first=action(online13.paired()?'电脑打开此集':'连接说明',function(){
+   if(!online13.paired()){layer.querySelector('p').textContent='返回片单，在顶部选择「电脑」并输入助手显示的地址和配对码。';return;}
    var ids=page.match(/play\/([\w-]+)\?id=([\w-]+)/);
    layer.querySelector('p').textContent='正在电脑打开，请查看电脑窗口…';
    online13.request({mode:'open',film:ids[1],ep:ids[2]},function(d){
@@ -46,14 +46,13 @@ function show(title,id,page,goBack){
    start(url,false);
   });
   action('清除',function(){remember(id,'');field.value='';first.focus();});
-  if(online13.paired()){add(layer,'p','电视网页可能停在「全力加载中」。按返回键可回到选集。');action('电视网页播放',function(){window.location.assign(page);});}
   first.focus();
  }
  function start(url,test,automatic){
   screen();var v=video=add(layer,'video');v.tabIndex=0;
   var info=add(layer,'div');info.id='notice35';
   function note(s){clearTimeout(fade);info.style.display='block';info.textContent=s;}
-  function fail(){if(video===v)menu('无法播放，请检查网络、视频格式或链接有效期。可改用官网播放。');}
+  function fail(){if(video===v)menu('无法播放，请检查网络、视频格式或链接有效期。可在电脑上打开。');}
   function wait(){clearTimeout(timeout);timeout=setTimeout(fail,18000);note('正在缓冲…');}
   v.onerror=fail;v.onwaiting=wait;
   v.onplaying=function(){
@@ -71,7 +70,7 @@ function show(title,id,page,goBack){
   action('取消并返回',goBack).focus();
   var ids=page.match(/play\/([\w-]+)\?id=([\w-]+)/);
   online13.request({mode:'media',film:ids[1],ep:ids[2]},function(data){
-   if(data.url&&/^https:\/\/([a-z0-9-]+\.)*iyf\.tv\/[^?#]+\.(mp4|m3u8)$/i.test(data.url))start(data.url,false,true);
+   if(data.url&&/^https:\/\/([a-z0-9-]+\.)*(iyf|kubb)\.tv\/[^?#]+\.(mp4|m3u8)$/i.test(data.url))start(data.url,false,true);
    else menu(data.error||'本集没有可用直链。');
   });
  }else menu();
