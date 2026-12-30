@@ -1,10 +1,10 @@
 {
   "id": "local.iyf.remote",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "vendor": "Personal Launcher",
-  "type": "web", "requiredACG": [],
+  "type": "web", "disableBackHistoryAPI": true, "requiredACG": [],
   "main": "index.html",
-  "title": "酷播 · 遥控版",
+  "title": "酷播 · 独立版",
   "icon": "icon.png",
   "largeIcon": "large.png",
   "iconColor": "#102443",
