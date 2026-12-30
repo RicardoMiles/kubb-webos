@@ -73,7 +73,7 @@ function showPad(){push('pad');
 }
 function closePad(){
  document.body.removeChild(pad);pad=null;
- if(buttons.length)focus(0);else bar.children[1].focus();
+ if(buttons.length)focus(0);else bar.children[5].focus();
 }
 function draw(){
  bar.innerHTML='';grid.innerHTML='';field=null;
@@ -90,8 +90,13 @@ function draw(){
  push('player');player35.show(title,film+'-'+ep,'https://www.kubb.tv/play/'+film+'?id='+ep,back);
  });
  });
+ btn(bar,'最近',function(){
+  push('online');online13.recent(back,function(film,ep,title){
+   push('player');player35.show(title,film+'-'+ep,'https://www.kubb.tv/play/'+film+'?id='+ep,back);
+  });
+ });
  btn(bar,online13.paired()?'已连接':'电脑',function(){push('online');online13.setup(back);});
- help.textContent='连接电脑后选「酷播首页」，或输入片名后选「在线搜索」。';
+ help.textContent='「最近」可查看选集记录。连接电脑后选「酷播首页」，或输入片名后选「在线搜索」。';
  list();if(buttons.length)focus(state.home<buttons.length?state.home:0);else field.focus();
  }else{
  cols=10;var f=films[state.film];

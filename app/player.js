@@ -1,12 +1,22 @@
 (function(){
 'use strict';
 var options,layer,video,oldFocus,timeout,fade,backFn;
+var records=[];
+try{records=JSON.parse(localStorage.getItem('kubbRecent14'))||[];}catch(ignore){}
+function persist(){try{localStorage.setItem('kubbRecent14',JSON.stringify(records));}catch(ignore){}}
+function track(id,title){
+ var at=0;
+ records=records.filter(function(r){if(r.id===id){at=r.at;return false;}return true;});
+ var row={id:id,title:title,film:current[1],ep:current[2],at:at};
+ records.unshift(row);records=records.slice(0,30);persist();return row;
+}
+var current;
 function add(parent,tag,text){
  var n=document.createElement(tag);n.textContent=text||'';parent.appendChild(n);return n;
 }
 function clear(){
  clearTimeout(timeout);clearTimeout(fade);
- if(video){video.onerror=video.onwaiting=video.onplaying=video.onpause=video.onended=null;
+ if(video){video.onloadedmetadata=video.ontimeupdate=video.onerror=video.onwaiting=video.onplaying=video.onpause=video.onended=null;
  video.pause();video.removeAttribute('src');video.load();video=null;}
  if(layer){document.body.removeChild(layer);layer=null;}
 }
@@ -23,6 +33,7 @@ function remember(id,url){
  catch(e){}
 }
 function show(title,id,page,goBack){
+ current=page.match(/play\/([\w-]+)\?id=([\w-]+)/);var record=track(id,title);
  options=menu;oldFocus=document.activeElement;backFn=goBack;
  function menu(message){
   screen();
@@ -55,13 +66,23 @@ function show(title,id,page,goBack){
   function fail(){if(video===v)menu('无法播放，请检查网络、视频格式或链接有效期。可在电脑上打开。');}
   function wait(){clearTimeout(timeout);timeout=setTimeout(fail,18000);note('正在缓冲…');}
   v.onerror=fail;v.onwaiting=wait;
+  if(!test){
+   v.onloadedmetadata=function(){
+    if(record.at>=5&&record.at<v.duration-4){try{v.currentTime=record.at;}catch(ignore){}}
+   };
+   v.ontimeupdate=function(){
+    if(!isFinite(v.duration)||v.currentTime<1)return;
+    var t=Math.floor(v.currentTime);
+    if(Math.abs(record.at-t)>=4){record.at=t;persist();}
+   };
+  }
   v.onplaying=function(){
    clearTimeout(timeout);if(!test&&!automatic)remember(id,url);
    note((test?'离线测试 · 彩色动态图与提示音':'原生播放')+'　　OK 暂停　　左右快退 / 快进　　↓ 菜单　　返回退出');
    fade=setTimeout(function(){info.style.display='none';},3500);
   };
   v.onpause=function(){clearTimeout(timeout);note('已暂停　　按 OK 继续');};
-  v.onended=function(){menu(test?'测试结束。若看到动态图并听到提示音，本机可播放该 H.264 / AAC 样片。':'播放结束');};
+  v.onended=function(){if(!test){record.at=0;persist();}menu(test?'测试结束。若看到动态图并听到提示音，本机可播放该 H.264 / AAC 样片。':'播放结束');};
   v.onclick=toggle;v.focus();wait();v.src=url;resume();
  }
  var url=source(id);if(url)start(url,false);
@@ -100,5 +121,5 @@ function key(e){
  }
  return true;
 }
-window.player35={show:show,key:key,close:close,active:function(){return !!layer;}};
+window.player35={recent:function(){return records.slice();},reset:function(){records=[];persist();},show:show,key:key,close:close,active:function(){return !!layer;}};
 }());

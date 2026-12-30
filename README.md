@@ -1,8 +1,8 @@
-# Kubb for webOS · v1.3.2
+# Kubb for webOS · v1.4.0
 
-Detect redirects to the home page and keep the TV out of the web player.
+Keep up to 30 recent selections and restore playback positions.
 
-适配酷播迁移，识别登录跳转，移除电视网页播放入口。
+支持分组选集、最近记录和续播。
 
 Build / 构建
 
